@@ -1,79 +1,38 @@
-
+// Require a nonblank title and enforce the 100-character limit.
 function validateTitle(title) {
   return typeof title === "string" &&
     title.trim().length > 0 &&
     title.length <= 100;
 }
 
-console.log(validateTitle(""));
-console.log(validateTitle("Math homework"));
-console.log(validateTitle("   "));
-console.log(validateTitle("A".repeat(100)));
-console.log(validateTitle("A".repeat(101)));
-
-function validateDueDate(dueDate, today) {
-  if (!dueDate || !today) return false;
-
-  const due = new Date(dueDate);
-  const current = new Date(today);
-
-  if (isNaN(due.getTime()) || isNaN(current.getTime())) {
+// Compare real calendar dates in the same YYYY-MM-DD format.
+function isCalendarDate(value) {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) {
     return false;
   }
 
-  due.setHours(0, 0, 0, 0);
-  current.setHours(0, 0, 0, 0);
-
-  return due >= current;
+  const date = new Date(value + "T00:00:00Z");
+  return !isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
-console.log(validateDueDate("2026-11-08", "2026-11-09"));
-console.log(validateDueDate("2026-11-09", "2026-11-09"));
-console.log(validateDueDate("2026-11-10", "2026-11-09"));
+function validateDueDate(dueDate, today) {
+  return isCalendarDate(dueDate) && isCalendarDate(today) && dueDate >= today;
+}
 
-
+// Require a nonblank course name.
 function validateCourse(courseName) {
-  return typeof courseName === "string" &&
-    courseName.trim().length > 0;
+  return typeof courseName === "string" && courseName.trim().length > 0;
 }
 
-console.log(validateCourse(""));
-console.log(validateCourse("   "));
-console.log(validateCourse("CS445"));
-console.log(validateCourse("Math"));
-
+// Keep the same result values for browser and Node callers.
 function validateTask(title, courseName, dueDate, today) {
-  if (
-    validateTitle(title) &&
-    validateCourse(courseName) &&
-    validateDueDate(dueDate, today)
-  ) {
+  if (validateTitle(title) && validateCourse(courseName) && validateDueDate(dueDate, today)) {
     return "valid";
   }
-
   return "error";
 }
 
-console.log(validateTask(
-  "Math homework", "MATH101", "2026-11-10", "2026-11-09"
-));
-
-console.log(validateTask(
-  "", "MATH101", "2026-11-10", "2026-11-09"
-));
-
-console.log(validateTask(
-  "Math homework", "", "2026-11-10", "2026-11-09"
-));
-
-console.log(validateTask(
-  "Math homework", "MATH101", "2026-11-08", "2026-11-09"
-));
-
-
-module.exports = {
-  validateTitle,
-  validateDueDate,
-  validateCourse,
-  validateTask
-};
+// Make the same validation available to Jest.
+if (typeof module !== "undefined" && module.exports) {
+  module.exports = { validateTitle, validateDueDate, validateCourse, validateTask };
+}

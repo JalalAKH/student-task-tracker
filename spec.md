@@ -1,7 +1,8 @@
 # Student Task Tracker — UC-02: Add Assignment
 
 **Team:** Jalal Akhoun and Saad Alqahtani  
-**Course:** CS445 Software Engineering  
+**Course:** Software Engineering
+
 **Feature:** UC-02 — Add Assignment
 
 ## Steps 5–6: Rules and Concrete Examples
@@ -88,7 +89,7 @@ The course name is required when adding an assignment. If it is empty, the syste
 | Input | Result |
 |---|---|
 | Empty course name | Error; task not saved |
-| Course name = `CS445` | Accepted if the other fields are valid |
+| Course name = `CS111` | Accepted if the other fields are valid |
 
 **Boundary example:** Empty course name vs. a provided course name.
 
