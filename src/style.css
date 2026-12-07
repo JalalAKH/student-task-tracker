@@ -350,7 +350,7 @@ input:focus { border-color: var(--teal); }
 .search-field { position: relative; width: min(185px, 50%); }
 .search-field > span:first-child { position: absolute; inset: 7px auto auto 9px; color: #a3b7ad; font-size: 1.05rem; pointer-events: none; }
 .search-field input { min-height: 34px; padding: 6px 8px 6px 26px; font-size: .8rem; }
-.list-head, .assignment-list li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .7fr) minmax(0, .8fr) 142px; column-gap: 9px; align-items: center; }
+.list-head, .assignment-list li { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, .7fr) minmax(0, .8fr) 170px; column-gap: 9px; align-items: center; }
 .list-head { padding: 9px; border-radius: 7px; color: #adbbb1; background: #1c2823; font-size: .74rem; }
 .list-head span:last-child { text-align: right; padding-right: 4px; }
 .assignment-list { margin: 0; padding: 0; list-style: none; }
@@ -364,6 +364,8 @@ input:focus { border-color: var(--teal); }
 .assignment-actions .complete-button { color: #d9fbb1; background: #283b23; border-color: #3d5636; }
 .assignment-actions .complete-button:hover:not(:disabled) { background: #354e2d; }
 .assignment-actions .complete-button:disabled { color: #bddca6; }
+.assignment-actions .delete-button { color: #ffb6a5; background: #2d1c18; border-color: #57372f; }
+.assignment-actions .delete-button:hover { background: #422821; }
 .completed .assignment-title { color: #b4c7b7; text-decoration: line-through; }
 .empty-message { margin: 14px 5px; color: var(--muted); font-size: .87rem; line-height: 1.5; }
 

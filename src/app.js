@@ -211,7 +211,7 @@ function createAssignmentDetails(task) {
 }
 
 
-// Use the same rendering code for login, creation, edits, and completion.
+// Use the same rendering code after login and whenever an assignment changes.
 function renderAssignments() {
     assignmentList.replaceChildren();
     const displayedAssignments = assignments;
@@ -256,9 +256,34 @@ function renderAssignments() {
             }
         });
 
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "button delete-button";
+        deleteButton.textContent = "Delete";
+        deleteButton.setAttribute("aria-label", "Delete " + task.title);
+        deleteButton.addEventListener("click", function() {
+            if (!currentUser || assignments !== displayedAssignments) return;
+            if (!window.confirm('Delete "' + task.title + '"?')) return;
+            if (assignments !== displayedAssignments) return;
+
+            // Remove just this row and keep any other assignment's edit draft.
+            const updated = assignments.filter(function(_, taskIndex) {
+                return taskIndex !== index;
+            });
+            if (!saveAssignments(updated)) return;
+
+            if (editingIndex === index) {
+                resetAssignmentForm();
+            } else if (editingIndex !== null && editingIndex > index) {
+                editingIndex--;
+            }
+            showMessage(message, "Assignment deleted.");
+            searchInput.focus();
+        });
+
         const actions = document.createElement("div");
         actions.className = "assignment-actions";
-        actions.append(editButton, completeButton);
+        actions.append(editButton, completeButton, deleteButton);
         item.append(details, actions);
         assignmentList.appendChild(item);
     });
@@ -275,6 +300,12 @@ function saveAssignments(updated) {
     }
 
     try {
+        // A different tab may have saved while a confirmation dialog was open.
+        const stored = loadAssignments(currentUser);
+        if (JSON.stringify(stored) !== JSON.stringify(assignments)) {
+            showMessage(message, "Assignments changed in another tab. Reload and try again.", true);
+            return false;
+        }
         localStorage.setItem(assignmentKey(currentUser), JSON.stringify(updated));
     } catch {
         showMessage(message, "Could not save your assignments. Please try again.", true);

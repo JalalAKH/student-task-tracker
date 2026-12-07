@@ -42,7 +42,7 @@ function openApp(storage = new Map()) {
   }
 
   global.document = { getElementById: id => controls[id], createElement: element };
-  global.window = element();
+  global.window = { ...element(), confirm: jest.fn() };
   Object.defineProperty(global, "navigator", {
     configurable: true,
     value: { onLine: true }
@@ -148,6 +148,8 @@ test("shows only the signed-in account's assignments", function() {
   expect(app.assignmentList.children).toHaveLength(0);
   firstRow.children[1].children[0].fire("click");
   firstRow.children[1].children[1].fire("click");
+  firstRow.children[1].children[2].fire("click");
+  expect(window.confirm).not.toHaveBeenCalled();
   expect(app.title.value).toBe("");
   draft(app, "Second account");
   app.assignmentForm.fire("submit");
@@ -159,6 +161,105 @@ test("shows only the signed-in account's assignments", function() {
   expect(reloaded.assignmentList.children[0].children[0].children[0].textContent).toBe("Homework");
   expect(reloaded.assignmentList.children[0].children[1].children[1].disabled).toBe(false);
   expect(reloaded.storage.get("assignments")).toBe(legacy);
+});
+
+// Confirm that cancel keeps the task and delete removes only the selected row.
+test("AC-T5 keeps a cancelled deletion and persists a confirmed deletion", function() {
+  const otherKey = "studentTaskTracker:assignments:other@example.com";
+  const otherTasks = JSON.stringify([{ title: "Other account", course: "CS111" }]);
+  const app = openApp(new Map([[otherKey, otherTasks]]));
+  signIn(app);
+  draft(app, "Reading", "CS111");
+  app.assignmentForm.fire("submit");
+  draft(app, "Reading", "MATH101");
+  app.assignmentForm.fire("submit");
+  app.searchInput.value = "math";
+  app.searchInput.fire("input");
+  const remove = app.assignmentList.children[1].children[1].children[2];
+
+  window.confirm.mockReturnValueOnce(false);
+  localStorage.setItem.mockClear();
+  remove.fire("click");
+  expect(window.confirm).toHaveBeenCalledWith('Delete "Reading"?');
+  expect(localStorage.setItem).not.toHaveBeenCalled();
+  expect(app.assignmentList.children).toHaveLength(2);
+
+  window.confirm.mockReturnValueOnce(true);
+  remove.fire("click");
+  expect(app.assignmentList.children).toHaveLength(1);
+  expect(app.assignmentList.children[0].hidden).toBe(true);
+  expect(app.emptyMessage.textContent).toMatch(/no assignments match/i);
+  expect(app.weekTotal.textContent).toBe("1");
+  expect(app.message.textContent).toBe("Assignment deleted.");
+  expect(app.storage.get(otherKey)).toBe(otherTasks);
+
+  const reloaded = openApp(app.storage);
+  credentials(reloaded, "login", "student@example.com", "password123");
+  expect(reloaded.assignmentList.children).toHaveLength(1);
+  expect(reloaded.assignmentList.children[0].children[0].children[1].textContent).toBe("CS111");
+});
+
+// Keep editing the correct task after its position changes, then clear a deleted draft.
+test("keeps an unrelated edit draft and resets the editor for a deleted task", function() {
+  const app = openApp();
+  signIn(app);
+  draft(app, "First task");
+  app.assignmentForm.fire("submit");
+  draft(app, "Second task");
+  app.assignmentForm.fire("submit");
+  app.assignmentList.children[1].children[1].children[0].fire("click");
+  app.title.value = "Updated task";
+
+  window.confirm.mockReturnValue(true);
+  app.assignmentList.children[0].children[1].children[2].fire("click");
+  expect(app.title.value).toBe("Updated task");
+  expect(app.submit.textContent).toBe("Save Changes");
+  app.assignmentForm.fire("submit");
+  expect(app.assignmentList.children).toHaveLength(1);
+  expect(app.assignmentList.children[0].children[0].children[0].textContent).toBe("Updated task");
+
+  app.assignmentList.children[0].children[1].children[0].fire("click");
+  app.assignmentList.children[0].children[1].children[2].fire("click");
+  expect(app.assignmentList.children).toHaveLength(0);
+  expect(app.title.value).toBe("");
+  expect(app.submit.textContent).toBe("Add Assignment");
+});
+
+// A failed write leaves the row available for another deletion attempt.
+test("keeps the assignment visible when saving the deletion fails", function() {
+  const app = openApp();
+  signIn(app);
+  draft(app);
+  app.assignmentForm.fire("submit");
+  const remove = app.assignmentList.children[0].children[1].children[2];
+  window.confirm.mockReturnValue(true);
+
+  localStorage.setItem.mockImplementationOnce(() => { throw new Error("Storage is unavailable"); });
+  remove.fire("click");
+  expect(app.assignmentList.children).toHaveLength(1);
+  expect(app.message.textContent).toMatch(/could not save/i);
+
+  remove.fire("click");
+  expect(app.assignmentList.children).toHaveLength(0);
+});
+
+// Preserve a newer same-account save that arrived while confirmation was open.
+test("prevents a pending deletion from overwriting a newer browser tab save", function() {
+  const app = openApp();
+  signIn(app);
+  draft(app);
+  app.assignmentForm.fire("submit");
+  const key = "studentTaskTracker:assignments:student@example.com";
+  const tasks = JSON.parse(app.storage.get(key));
+  tasks.push({ ...tasks[0], title: "Added from a second tab" });
+  window.confirm.mockImplementationOnce(() => {
+    app.storage.set(key, JSON.stringify(tasks));
+    return true;
+  });
+
+  app.assignmentList.children[0].children[1].children[2].fire("click");
+  expect(JSON.parse(app.storage.get(key))).toEqual(tasks);
+  expect(app.message.textContent).toMatch(/changed in another tab/i);
 });
 
 // Check validation, retries, duplicate clicks, completion, and search together.
